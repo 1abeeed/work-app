@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>أيام العمل + الدفع المالي (خصم متسلسل)</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 15px; direction: rtl; }
+        .container { max-width: 550px; margin: auto; }
+        .card { background: white; border-radius: 28px; padding: 18px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h2 { font-size: 1.4rem; margin: 0 0 12px 0; color: #1e2a3e; display: flex; align-items: center; gap: 8px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; background: #e9ecef; border: none; padding: 12px; border-radius: 60px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .tab-btn.active { background: #2c3e66; color: white; }
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: 600; display: block; margin-bottom: 6px; color: #2c3e66; }
+        input, select, button { width: 100%; padding: 12px; border-radius: 40px; border: 1px solid #ccc; font-size: 1rem; }
+        button { background: #2c3e66; color: white; font-weight: bold; border: none; cursor: pointer; margin-top: 5px; transition: 0.2s; }
+        button:hover { background: #1f2c4a; }
+        .stat-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .stat-box { background: #f8f9fc; flex: 1; border-radius: 20px; padding: 10px; text-align: center; border: 1px solid #e2e8f0; }
+        .stat-number { font-size: 1.6rem; font-weight: bold; color: #2c3e66; }
+        .list-item { background: white; border-radius: 20px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-right: 6px solid; }
+        .delete-btn { background: #ffe6e6; border: none; border-radius: 30px; padding: 6px 12px; cursor: pointer; color: #b91c1c; }
+        .small-note { font-size: 0.7rem; color: gray; margin-top: 5px; background: #fef9e3; padding: 8px; border-radius: 16px; }
+        .total-amount { background: #eef2ff; padding: 12px; border-radius: 24px; text-align: center; font-weight: bold; margin-top: 12px; }
+        .calc-details { font-size: 0.75rem; color: #4b5563; margin-top: 8px; border-top: 1px dashed #ddd; padding-top: 6px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" id="tabWorkTab">📅 أيام العمل</button>
+        <button class="tab-btn" id="tabPayTab">💰 الدفع المالي</button>
+    </div>
+
+    <!-- قسم أيام العمل -->
+    <div id="workSection">
+        <div class="card">
+            <h2>➕ إضافة يوم عمل</h2>
+            <div class="form-group">
+                <label>التاريخ</label>
+                <input type="date" id="workDate">
+            </div>
+            <div class="form-group">
+                <label>النوع</label>
+                <select id="workType">
+                    <option value="حضور">✅ حضور</option>
+                    <option value="تأخير">⏰ تأخير</option>
+                    <option value="إجازة">🌴 إجازة</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ملاحظات</label>
+                <input type="text" id="workNotes" placeholder="اختياري">
+            </div>
+            <button id="saveWorkBtn">+ حفظ يوم العمل</button>
+        </div>
+
+        <div class="card">
+            <h2>📊 إحصائيات الحضور</h2>
+            <div class="stat-row">
+                <div class="stat-box"><div class="stat-number" id="statحضور">0</div><div>حضور</div></div>
+                <div class="stat-box"><div class="stat-number" id="statتأخير">0</div><div>تأخير</div></div>
+                <div class="stat-box"><div class="stat-number" id="statإجازة">0</div><div>إجازة</div></div>
+            </div>
+            <ul id="workList"></ul>
+        </div>
+    </div>
+
+    <!-- قسم الدفع المالي مع الخصم المتسلسل -->
+    <div id="paySection" style="display:none;">
+        <div class="card">
+            <h2>🧮 إضافة مبلغ مع خصمين متتاليين</h2>
+            <div class="form-group">
+                <label>الوصف (مثل: راتب، فاتورة)</label>
+                <input type="text" id="payDesc" placeholder="راتب شهر مارس">
+            </div>
+            <div class="form-group">
+                <label>المبلغ الأساسي (قبل أي خصم أو إضافة)</label>
+                <input type="number" id="payBase" step="0.01" placeholder="مثال: 1000">
+            </div>
+            <div class="small-note">
+                📐 خطوات الحساب التلقائي:<br>
+                1️⃣ إضافة 18%: المبلغ × 1.18<br>
+                2️⃣ خصم 23% من الناتج: النتيجة × 0.77<br>
+                3️⃣ خصم 60 ثابت: النتيجة - 60<br>
+                <strong>المعادلة: ((الأساسي × 1.18) × 0.77) - 60</strong>
+            </div>
+            <button id="addPayBtn">💸 حساب وإضافة</button>
+        </div>
+
+        <div class="card">
+            <h2>📋 سجل المدفوعات (بعد الخصم)</h2>
+            <ul id="payList"></ul>
+            <div class="total-amount" id="totalPayDisplay">الإجمالي الكلي: 0.00</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== البيانات ====================
+    let workRecords = [];     // {id, date, type, notes}
+    let paymentRecords = [];  // {id, desc, baseAmount, after18, after23, finalAmount}
+
+    // تحميل من localStorage
+    function loadData() {
+        const storedWork = localStorage.getItem('workDaysRecords');
+        if(storedWork) workRecords = JSON.parse(storedWork);
+        else workRecords = [
+            { id: Date.now()+1, date: "2025-05-01", type: "حضور", notes: "دوام كامل" },
+            { id: Date.now()+2, date: "2025-05-02", type: "تأخير", notes: "زحمة" }
+        ];
+
+        const storedPay = localStorage.getItem('paymentRecordsV2');
+        if(storedPay) paymentRecords = JSON.parse(storedPay);
+        else {
+            // مثال توضيحي
+            const exampleBase = 1000;
+            const after18 = exampleBase * 1.18;
+            const after23 = after18 * 0.77;
+            const final = after23 - 60;
+            paymentRecords = [
+                { id: Date.now()+10, desc: "مرتب تجريبي", baseAmount: exampleBase, after18: after18, after23: after23, finalAmount: final }
+            ];
+        }
+    }
+
+    function saveAll() {
+        localStorage.setItem('workDaysRecords', JSON.stringify(workRecords));
+        localStorage.setItem('paymentRecordsV2', JSON.stringify(paymentRecords));
+    }
+
+    // حساب المبلغ حسب المعادلة: +18% ثم -23% ثم -60
+    function calculateFinalAmount(base) {
+        const step1 = base * 1.18;      // +18%
+        const step2 = step1 * 0.77;      // -23% (أي × 0.77)
+        const step3 = step2 - 60;         // -60
+        return {
+            after18: step1,
+            after23: step2,
+            final: step3
+        };
+    }
+
+    // ========== أيام العمل ==========
+    function updateWorkStats() {
+        let counts = { حضور:0, تأخير:0, إجازة:0 };
+        workRecords.forEach(r => { if(counts[r.type] !== undefined) counts[r.type]++; });
+        document.getElementById('statحضور').innerText = counts.حضور;
+        document.getElementById('statتأخير').innerText = counts.تأخير;
+        document.getElementById('statإجازة').innerText = counts.إجازة;
+    }
+
+    function renderWork() {
+        const list = document.getElementById('workList');
+        list.innerHTML = '';
+        [...workRecords].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(rec => {
+            const li = document.createElement('li');
+            li.className = 'list-item';
+            let borderColor = "#4caf50";
+            if(rec.type === "تأخير") borderColor = "#ff9800";
+            if(rec.type === "إجازة") borderColor = "#f44336";
+            li.style.borderRightColor = borderColor;
+            li.innerHTML = `<div><strong>${rec.date}</strong> <span style="background:#f0f0f0;padding:2px 10px;border-radius:30px;">${rec.type}</span><br><small>${rec.notes || "—"}</small></div>
+                            <button class="delete-work-btn" data-id="${rec.id}">حذف</button>`;
+            list.appendChild(li);
+        });
+        document.querySelectorAll('#workList .delete-work-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.getAttribute('data-id'));
+                workRecords = workRecords.filter(w => w.id !== id);
+                saveAll();
+                updateWorkStats();
+                renderWork();
+            });
+        });
+    }
+
+    // ========== الدفع المالي ==========
+    function renderPayments() {
+        const list = document.getElementById('payList');
+        list.innerHTML = '';
+        let totalAll = 0;
+        paymentRecords.forEach(p => {
+            totalAll += p.finalAmount;
+            const li = document.createElement('li');
+            li.className = 'list-item';
+            li.style.borderRightColor = "#10b981";
+            li.innerHTML = `
+                <div>
+                    <strong>${p.desc || "بدون وصف"}</strong><br>
+                    💰 الأساسي: ${p.baseAmount.toFixed(2)}<br>
+                    📈 +18%: ${p.after18.toFixed(2)}<br>
+                    📉 -23%: ${p.after23.toFixed(2)}<br>
+                    ✂️ -60: <strong style="color:#c2410c;">${p.finalAmount.toFixed(2)}</strong>
+                </div>
+                <button class="delete-pay-btn" data-id="${p.id}">حذف</button>
+            `;
+            list.appendChild(li);
+        });
+        document.getElementById('totalPayDisplay').innerHTML = `💰 الإجمالي الكلي (بعد جميع الخصومات): ${totalAll.toFixed(2)}`;
+        
+        document.querySelectorAll('.delete-pay-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.getAttribute('data-id'));
+                paymentRecords = paymentRecords.filter(p => p.id !== id);
+                saveAll();
+                renderPayments();
+            });
+        });
+    }
+
+    function addPaymentWithDiscounts(desc, baseAmount) {
+        if(!desc || baseAmount <= 0) { alert("أدخل وصفاً ومبلغاً أساسياً أكبر من 0"); return false; }
+        const { after18, after23, final } = calculateFinalAmount(baseAmount);
+        if(final < 0) alert("⚠️ تنبيه: المبلغ النهائي أصبح سالباً بعد الخصومات!");
+        
+        const newPay = {
+            id: Date.now(),
+            desc: desc,
+            baseAmount: baseAmount,
+            after18: after18,
+            after23: after23,
+            finalAmount: final
+        };
+        paymentRecords.push(newPay);
+        saveAll();
+        renderPayments();
+        return true;
+    }
+
+    // ========== أحداث ==========
+    document.getElementById('saveWorkBtn').addEventListener('click', () => {
+        const date = document.getElementById('workDate').value;
+        const type = document.getElementById('workType').value;
+        const notes = document.getElementById('workNotes').value;
+        if(!date) { alert("اختر التاريخ"); return; }
+        const newWork = { id: Date.now(), date, type, notes };
+        workRecords.push(newWork);
+        saveAll();
+        updateWorkStats();
+        renderWork();
+        document.getElementById('workDate').value = '';
+        document.getElementById('workNotes').value = '';
+    });
+
+    document.getElementById('addPayBtn').addEventListener('click', () => {
+        const desc = document.getElementById('payDesc').value;
+        const base = parseFloat(document.getElementById('payBase').value);
+        if(isNaN(base)) { alert("أدخل المبلغ الأساسي"); return; }
+        addPaymentWithDiscounts(desc, base);
+        document.getElementById('payDesc').value = '';
+        document.getElementById('payBase').value = '';
+    });
+
+    // التبديل بين التبويبات
+    const workSection = document.getElementById('workSection');
+    const paySection = document.getElementById('paySection');
+    const tabWork = document.getElementById('tabWorkTab');
+    const tabPay = document.getElementById('tabPayTab');
+    tabWork.addEventListener('click', () => {
+        workSection.style.display = 'block';
+        paySection.style.display = 'none';
+        tabWork.classList.add('active');
+        tabPay.classList.remove('active');
+    });
+    tabPay.addEventListener('click', () => {
+        workSection.style.display = 'none';
+        paySection.style.display = 'block';
+        tabPay.classList.add('active');
+        tabWork.classList.remove('active');
+        renderPayments();
+    });
+
+    // بدء التشغيل
+    loadData();
+    updateWorkStats();
+    renderWork();
+    renderPayments();
+</script>
+</body>
+</html>
